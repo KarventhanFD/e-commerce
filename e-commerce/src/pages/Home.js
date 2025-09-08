@@ -31,10 +31,13 @@ const offers = [
   { id: 11, name: "Offer 2", price: 399, originalPrice: 999, image: dress3 },
 ];
 
-// ✅ Horizontal Slider Component
+// ✅ Enhanced Horizontal Slider Component with Swipe Support
 const HorizontalSlider = ({ items, addToCart }) => {
   const scrollRef = useRef(null);
   const [showButtons, setShowButtons] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
 
   useEffect(() => {
     const container = scrollRef.current;
@@ -45,20 +48,62 @@ const HorizontalSlider = ({ items, addToCart }) => {
     }
   }, [items]);
 
-  const scrollLeft = () => {
+  const handleScrollLeft = () => {
     scrollRef.current.scrollBy({ left: -300, behavior: "smooth" });
   };
 
-  const scrollRight = () => {
+  const handleScrollRight = () => {
     scrollRef.current.scrollBy({ left: 300, behavior: "smooth" });
+  };
+
+  // Touch event handlers for mobile swipe
+  const handleTouchStart = (e) => {
+    setIsDragging(true);
+    setStartX(e.touches[0].pageX - scrollRef.current.offsetLeft);
+    setScrollLeft(scrollRef.current.scrollLeft);
+  };
+
+  const handleTouchMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const x = e.touches[0].pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 2; // Scroll-fastness
+    scrollRef.current.scrollLeft = scrollLeft - walk;
+  };
+
+  const handleTouchEnd = () => {
+    setIsDragging(false);
+  };
+
+  // Mouse event handlers for desktop drag support
+  const handleMouseDown = (e) => {
+    setIsDragging(true);
+    setStartX(e.pageX - scrollRef.current.offsetLeft);
+    setScrollLeft(scrollRef.current.scrollLeft);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging) return;
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 2;
+    scrollRef.current.scrollLeft = scrollLeft - walk;
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseLeave = () => {
+    setIsDragging(false);
   };
 
   return (
     <div className="relative">
       {showButtons && (
         <button
-          onClick={scrollLeft}
-          className="absolute left-0 top-1/2 -translate-y-1/2 bg-black/50 text-white p-2 rounded-full z-10"
+          onClick={handleScrollLeft}
+          className="absolute left-0 top-1/2 -translate-y-1/2 bg-black/50 text-white p-2 rounded-full z-10 hidden md:block"
+          aria-label="Scroll left"
         >
           ◀
         </button>
@@ -67,6 +112,14 @@ const HorizontalSlider = ({ items, addToCart }) => {
       <div
         ref={scrollRef}
         className="flex gap-6 overflow-x-hidden scroll-smooth"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
       >
         {items.map((p) => (
           <div key={p.id} className="flex-shrink-0 w-64 sm:w-48 md:w-56 lg:w-64">
@@ -77,11 +130,24 @@ const HorizontalSlider = ({ items, addToCart }) => {
 
       {showButtons && (
         <button
-          onClick={scrollRight}
-          className="absolute right-0 top-1/2 -translate-y-1/2 bg-black/50 text-white p-2 rounded-full z-10"
+          onClick={handleScrollRight}
+          className="absolute right-0 top-1/2 -translate-y-1/2 bg-black/50 text-white p-2 rounded-full z-10 hidden md:block"
+          aria-label="Scroll right"
         >
           ▶
         </button>
+      )}
+
+      {/* Mobile indicator dots */}
+      {showButtons && (
+        <div className="flex justify-center mt-4 md:hidden">
+          {items.map((_, index) => (
+            <div
+              key={index}
+              className="w-2 h-2 rounded-full bg-gray-300 mx-1"
+            ></div>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -101,19 +167,19 @@ const Home = ({ cart, setCart }) => {
       <Navbar cart={cart} />
 
       {/* ✅ Latest Collection */}
-      <section className="p-6">
+      <section className="p-4 md:p-6">
         <h2 className="text-2xl font-bold mb-4">Latest Collection</h2>
         <HorizontalSlider items={latest} addToCart={addToCart} />
       </section>
 
       {/* ✅ Trending */}
-      <section className="p-6 bg-gray-50">
+      <section className="p-4 md:p-6 bg-gray-50">
         <h2 className="text-2xl font-bold mb-4">On Trending</h2>
         <HorizontalSlider items={trending} addToCart={addToCart} />
       </section>
 
       {/* ✅ Special Offers */}
-      <section className="p-6">
+      <section className="p-4 md:p-6">
         <h2 className="text-2xl font-bold mb-4 text-red-600">Special Offers</h2>
         <HorizontalSlider items={offers} addToCart={addToCart} />
       </section>

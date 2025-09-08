@@ -9,7 +9,7 @@ const Signup = () => {
   const handleSignup = async (e) => {
   e.preventDefault();
 
-  const res = await fetch("http://localhost/cart_backend/signup.php", {
+  const res = await fetch("https://urbanaura.kesug.com/api/signup.php", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
